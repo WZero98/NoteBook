@@ -608,7 +608,7 @@ feats = model.get_intermediate_layers(x, n=[4, 11, 17, 23], reshape=True)   # Vi
 
 ### 参考文献
 
-1. Siméoni, Vo, Seitzer, Baldassarre, Oquab et al., 2025. *DINOv3*. [arXiv:2508.10104](https://arxiv.org/abs/2508.10104)（本地：`../assets/Dinov3/DinoV3.pdf`）
+1. Siméoni, Vo, Seitzer, Baldassarre, Oquab et al., 2025. *DINOv3*. [arXiv:2508.10104](https://arxiv.org/abs/2508.10104)
 2. Caron et al., 2021. *Emerging Properties in Self-Supervised Vision Transformers*（DINO）. [arXiv:2104.14294](https://arxiv.org/abs/2104.14294)
 3. Oquab et al., 2023/2024. *DINOv2: Learning Robust Visual Features without Supervision*. [arXiv:2304.07193](https://arxiv.org/abs/2304.07193)
 4. Darcet et al., 2024. *Vision Transformers Need Registers*. [arXiv:2309.16588](https://arxiv.org/abs/2309.16588)
