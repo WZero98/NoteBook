@@ -155,14 +155,14 @@ def forward_features(self, x):
 ### 2.3 Patch Embedding：16×16 卷积，无重叠
 
 - 用 `Conv2d(in_chans, embed_dim, kernel_size=16, stride=16)` 实现（等价于切块 + 线性投影），`flatten_embedding=False` 先保持 `(B, H', W', D)`，便于后面按 `(H', W')` 生成 RoPE。
-- **序列长度**：$N=\frac{H}{16}\cdot\frac{W}{16}$。224×224 → 196 个 patch token；加上 1 个 CLS + 4 个寄存器，总长 **201**（DINOv2 是 1+4+256=261，因为 patch=14）。
+- **序列长度**： $N=\frac{H}{16}\cdot\frac{W}{16}$ 。224×224 → 196 个 patch token；加上 1 个 CLS + 4 个寄存器，总长 **201**（DINOv2 是 1+4+256=261，因为 patch=14）。
 - **任意分辨率**：代码里的整除断言已注释，卷积对非 16 倍数尺寸会**向下取整**（丢掉右侧/下侧不足一块的像素）。实际使用建议自行 resize 或 pad 到 16 的倍数，避免边界信息被静默丢弃。
 
 ### 2.4 RoPE：轴向旋转位置编码（无参数、可外推）
 
 这是 DINOv3 相对 DINOv2（可学习绝对位置编码）最重要的结构改动。
 
-**（1）构造**：把 patch 网格坐标归一化后再线性映射到 $[-1,1]$：
+**（1）构造**：把 patch 网格坐标归一化后再线性映射到 $[-1,1]$ ：
 
 $$
 c_h=\frac{i+0.5}{H'}\in[0,1],\quad c_w=\frac{j+0.5}{W'}\in[0,1]
@@ -178,7 +178,7 @@ $$
 T_k=\text{base}^{2k/(D_{\text{head}}/2)},\qquad \theta_k = \frac{2\pi \tilde c}{T_k}
 $$
 
-**（3）施加方式**：**axial**（轴分离，不混合 h/w）——把每个 head 的维度按 h/w 两组频率编码（各 $D_{\text{head}}/4$ 个，旋转时成对使用，再复制一份填满 $D_{\text{head}}$），通过 `rotate_half` 的二维旋转作用在 **q 与 k** 上（v 不旋转）：
+**（3）施加方式**：**axial**（轴分离，不混合 h/w）——把每个 head 的维度按 h/w 两组频率编码（各 $D_{\text{head}}/4$ 个，旋转时成对使用，再复制一份填满 $D_{\text{head}}$ ），通过 `rotate_half` 的二维旋转作用在 **q 与 k** 上（v 不旋转）：
 
 
 ```math
@@ -190,7 +190,7 @@ $$
 
 **（4）只作用于 patch token**：CLS 与 4 个寄存器 token 位于序列前缀，`apply_rope` 中 `prefix = N - HW`，前缀部分原样保留（不旋转）——位置语义只加在图像块上。
 
-**（5）训练期的"盒子抖动"**：`pos_embed_rope_rescale_coords=2` 表示训练时把坐标整体乘一个 log-uniform 采样的因子 $s\in[1/2,2]$（即论文所说的把 $[-1,1]$ 盒随机缩放到 $[-s,s]$），使模型对分辨率/尺度/纵横比更鲁棒。**推理时 s=1**，行为确定。
+**（5）训练期的"盒子抖动"**：`pos_embed_rope_rescale_coords=2` 表示训练时把坐标整体乘一个 log-uniform 采样的因子 $s\in[1/2,2]$ （即论文所说的把 $[-1,1]$ 盒随机缩放到 $[-s,s]$ ），使模型对分辨率/尺度/纵横比更鲁棒。**推理时 s=1**，行为确定。
 
 > 工程收益：**没有任何位置参数**，4096×4096 输入也能直接前向（论文 Fig. 3/4 展示 4k 以上特征图仍稳定），并且序列长度与位置编码解耦，便于多尺度训练。
 
@@ -349,7 +349,7 @@ $$
 ```
 
 
-其中 $V$ 是全部视图，$g$ 是投影头（DINO head：`8192-8192-512` MLP + L2 归一化 + 256k 原型，`head_nlayers=3`；`head_norm_last_layer=false` 表示最后一层不再加 weight-norm）。**中心化 $\mathbf{c}$** 防止某一维主导，**低温 $\tau_t$ 锐化** 防止输出过平——两者配合是避免"坍缩"的关键。
+其中 $V$ 是全部视图， $g$ 是投影头（DINO head：`8192-8192-512` MLP + L2 归一化 + 256k 原型，`head_nlayers=3`；`head_norm_last_layer=false` 表示最后一层不再加 weight-norm）。**中心化 $\mathbf{c}$ ** 防止某一维主导，**低温 $\tau_t$ 锐化** 防止输出过平——两者配合是避免"坍缩"的关键。
 
 > **DINOv3 的改动**：中心化从 DINO 的"移动平均减均值"换成 **Sinkhorn-Knopp**（SwAV 的做法，代码里 `train.centering="sinkhorn_knopp"` 且断言强制），等价于对 batch 内原型分配做最优传输式的均衡，训练更稳。
 >
@@ -405,7 +405,7 @@ $$
 
 **（2）诊断**：这不是 Darcet et al. 说的"高范数离群 patch"（寄存器已经解决了范数问题），而是 **CLS 与 patch 输出的余弦相似度持续升高**——即 patch 特征"越来越像全局摘要"，**局部性/块级一致性（patch-level consistency）丢失**。
 
-**（3）做法**：不直接约束特征，而是约束**块间相似度结构**。设图像有 $P$ 个 patch、特征维度 $d$，$X_S,X_G\in\mathbb{R}^{P\times d}$ 分别是学生和 **Gram 教师**的 L2 归一化 patch 特征，则
+**（3）做法**：不直接约束特征，而是约束**块间相似度结构**。设图像有 $P$ 个 patch、特征维度 $d$ ， $X_S,X_G\in\mathbb{R}^{P\times d}$ 分别是学生和 **Gram 教师**的 L2 归一化 patch 特征，则
 
 $$
 \boxed{\ \mathcal{L}_{\text{Gram}}
@@ -425,7 +425,7 @@ $$
 
 配置里 `gram.loss_weight=1.0`，并通过 `loss_weight_schedule` 从 0 线性/余弦升到 **2.0**；同时局部裁剪的 DINO 损失权重从 1 衰减到 0.5（`local_loss_weight_schedule`）。
 
-**（4）高分辨率 Gram（$L_{\text{HRef}}$）**：Gram 教师的输入用**两倍分辨率**（512 而非 256），得到更细、更平滑的特征图，再 **bicubic 2× 下采样**到学生尺度后计算 Gram 矩阵。更高分辨率的特征经过下采样仍保留更好的块间一致性（论文 Fig. 9），叠加后 ADE20k 再 +2 mIoU。
+**（4）高分辨率 Gram（ $L_{\text{HRef}}$ ）**：Gram 教师的输入用**两倍分辨率**（512 而非 256），得到更细、更平滑的特征图，再 **bicubic 2× 下采样**到学生尺度后计算 Gram 矩阵。更高分辨率的特征经过下采样仍保留更好的块间一致性（论文 Fig. 9），叠加后 ADE20k 再 +2 mIoU。
 实现对应 `crops.gram_teacher_crops_size=512` + `global_teacher_resize_method="bicubic"`，损失实现见 `dinov3/loss/gram_loss.py`（先 L2 归一化 → 乘转置 → 可选截断负值 → MSE）。
 
 **（5）效果**：ADE20k 线性 50.3 → 55.7（+5.4），NYUv2 RMSE 0.307 → 0.281，IN-1k 基本不掉（88.2 → 88.0）。
