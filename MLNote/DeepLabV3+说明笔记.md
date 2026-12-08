@@ -112,7 +112,7 @@ FCN (2015)
 二维 atrous 卷积（论文 Eq. 1）：
 
 $$
-\mathbf{y}[\mathbf{i}]=\sum_{\mathbf{k}}\mathbf{x}[\mathbf{i}+r\cdot\mathbf{k}]\,\mathbf{w}[\mathbf{k}]
+\mathbf{y}[\mathbf{i}]=\sum_{\mathbf{k}}\mathbf{x}[\mathbf{i}+r\cdot\mathbf{k}]\mathbf{w}[\mathbf{k}]
 $$
 
 - $r=1$ 退化为普通卷积；增大 $r$ 即扩大有效感受野，**不增加参数量**。

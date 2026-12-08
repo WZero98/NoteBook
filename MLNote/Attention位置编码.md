@@ -29,24 +29,24 @@
 
 设输入 $X\in\mathbb{R}^{L\times d}$，$P$ 为任意置换矩阵（置换矩阵（Permutation Matrix）是一种特殊的方阵，它的每一行和每一列都恰好只有一个元素为 1，其余元素全为 0，具有正交性，即$P^\top P=I$ ，$I$为单位矩阵），单头 self-attention 为
 
-$$ Q=XW_Q $$
-$$ K=XW_K $$
-$$ V=XW_V $$
+```math
+Q=XW_Q,\qquad K=XW_K,\qquad V=XW_V
+```
 
-$$
-\mathrm{Attn}(X)=\mathrm{softmax}\!\left(\frac{XW_QW_K^\top X^\top}{\sqrt{d_k}}\right)XW_V
-=\mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V.
-$$
+```math
+\mathrm{Attn}(X)=\mathrm{softmax}\left(\frac{XW_QW_K^\top X^\top}{\sqrt{d_k}}\right)XW_V
+=\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)V.
+```
 
 把 token 顺序打乱（$X'=PX$）：
 
-$$
-\mathrm{Attn}(PX)=\mathrm{softmax}\!\left(\frac{P\,QK^\top P^\top}{\sqrt{d_k}}\right)P\,V
-= P\,\mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)P^\top P\,V
-= P\,\mathrm{Attn}(X).
-$$
+```math
+\mathrm{Attn}(PX)=\mathrm{softmax}\left(\frac{P QK^\top P^\top}{\sqrt{d_k}}\right)P V
+= P\mathrm{softmax}\left(\frac{QK^\top}{\sqrt{d_k}}\right)P^\top P V
+= P\mathrm{Attn}(X).
+```
 
-也就是说 **输出只是跟着一起置换**：$\mathrm{Attn}(PX)=P\,\mathrm{Attn}(X)$。推论：
+也就是说 **输出只是跟着一起置换**：$\mathrm{Attn}(PX)=P\mathrm{Attn}(X)$。推论：
 
 - 模型对“第 1 个词和第 3 个词交换”与“原本顺序”给出同一组加权结果，只是排列不同；
 - 任何对序列做池化的下游操作（mean pooling、CLS 前的平均）**完全不变**；
@@ -135,24 +135,23 @@ RNN 靠时间步天然有序，CNN 靠局部窗口天然有序，而 self-attent
 
 对位置 $pos$ 与维度下标 $i\in[0,d/2)$：
 
-$$
+```math
 \begin{aligned}
-PE(pos,2i) &= \sin\!\left(pos\cdot \omega_i\right),\\
-PE(pos,2i+1) &= \cos\!\left(pos\cdot \omega_i\right),\\
-\omega_i &= 10000^{-\frac{2i}{d}} = \exp\!\left(-\frac{2i\ln 10000}{d}\right).
+PE(pos,2i) &= \sin\left(pos\cdot \omega_i\right),\\
+PE(pos,2i+1) &= \cos\left(pos\cdot \omega_i\right),\\
+\omega_i &= 10000^{-2i/d} = \exp\left(-\frac{2i\ln 10000}{d}\right).
 \end{aligned}
-$$
+```
 
 把相邻两维看成一个平面，记 $\theta_i=pos\cdot\omega_i$，则
 
-$$
+```math
 \begin{bmatrix}\sin(\theta_i+k\omega_i)\\ \cos(\theta_i+k\omega_i)\end{bmatrix}
-=
-\underbrace{\begin{bmatrix}\cos k\omega_i & \sin k\omega_i\\ -\sin k\omega_i & \cos k\omega_i\end{bmatrix}}_{R_{k,i}}
+=\underbrace{\begin{bmatrix}\cos k\omega_i & \sin k\omega_i\\ -\sin k\omega_i & \cos k\omega_i\end{bmatrix}}_{R_{k,i}}
 \begin{bmatrix}\sin\theta_i\\ \cos\theta_i\end{bmatrix}.
-$$
+```
 
-因此 $PE(pos+k)=R_k\,PE(pos)$，$R_k$ 是与 $pos$ 无关的分块对角正交矩阵。（注意配对顺序是 $(\sin,\cos)$，与 RoPE 的 $(x_{2i},x_{2i+1})$ 相反，所以旋转矩阵的符号位置也不同。）
+因此 $PE(pos+k)=R_k PE(pos)$，$R_k$ 是与 $pos$ 无关的分块对角正交矩阵。（注意配对顺序是 $(\sin,\cos)$，与 RoPE 的 $(x_{2i},x_{2i+1})$ 相反，所以旋转矩阵的符号位置也不同。）
 
 ### 2.3 16 维数值示例（$d=16$，base $=10000$）
 
@@ -186,7 +185,7 @@ $$
 
 手算两格：$pos=1,i=0$ 给 $\sin(1)=0.8415,\ \cos(1)=0.5403$；$pos=2,i=1$ 给 $\sin(0.6325)=0.5911,\ \cos(0.6325)=0.8066$。
 
-**平移验证**：$R_3\,PE(0)$ 与 $PE(3)$ 的最大误差为 $0$（代码里是精确相等），即“位置加 3”表现为 8 个平面各转 $3\omega_i$。
+**平移验证**：$R_3 PE(0)$ 与 $PE(3)$ 的最大误差为 $0$（代码里是精确相等），即“位置加 3”表现为 8 个平面各转 $3\omega_i$。
 
 **相对性（Toeplitz）**：
 
@@ -195,7 +194,7 @@ PE(p)\cdot PE(q)=\sum_{i=0}^{d/2-1}\Big[\sin(p\omega_i)\sin(q\omega_i)+\cos(p\om
 =\sum_{i=0}^{d/2-1}\cos\big((p-q)\omega_i\big).
 $$
 
-$d=16$ 时 $\Delta=|p-q|=0,1,2,3,4$ 的内积依次为
+$d=16$ 时 $\Delta=\lvert p-q\rvert=0,1,2,3,4$ 的内积依次为
 
 | $\Delta$ | 0 | 1 | 2 | 3 | 4 |
 |---|---|---|---|---|---|
@@ -308,10 +307,10 @@ length 8 > max_len 4: 绝对位置表没有更长的行，无法外推
 
 做法：把相对距离 $j-i$ 映射成一个**可学习向量**，注入到 key（以及 value）：
 
-$$
-e_{ij}=\frac{(x_iW_Q)\,(x_jW_K+a^K_{ij})^\top}{\sqrt{d_z}},\qquad
-z_i=\sum_j \alpha_{ij}\,(x_jW_V+a^V_{ij}),
-$$
+```math
+e_{ij}=\frac{(x_iW_Q)(x_jW_K+a^K_{ij})^\top}{\sqrt{d_z}},\qquad
+z_i=\sum_j \alpha_{ij}(x_jW_V+a^V_{ij}),
+```
 
 $$
 a^K_{ij}=w^K_{\mathrm{clip}(j-i,-k,k)},\qquad a^V_{ij}=w^V_{\mathrm{clip}(j-i,-k,k)},
@@ -396,7 +395,7 @@ softmax(logits):
 - **优点**：位置信息不进入 value 的“主干”（$v_j$ 与 $a^V$ 可分离）；距离模式跨位置复用；参数 $2(2k+1)d_a$ 与长度无关。
 - **缺点**：
   1. 每个 $(i,j)$ 都要额外投影，显存/计算从 $O(Ld)$ 变成 $O(L^2d)$ —— 在 FlashAttention 里很难“免费”实现；
-  2. 截断使远处距离不可区分（$|j-i|>k$ 全等），损失了远处顺序；
+  2. 截断使远处距离不可区分（$\lvert j-i\rvert>k$ 全等），损失了远处顺序；
   3. 相对表按层共享、跨 head 共享，表达能力受限；
   4. 与 KV cache 结合时，需要为缓存中的每个 key 重新计算相对向量（不能像 RoPE 那样“存起来就不动”）。
 - **现状**：思想被 T5 / Swin 继承（T5 把向量退化成标量、Swin 用 MLP 生成 bias），本身已很少直接使用。
@@ -423,14 +422,14 @@ Transformer-XL 要解决的是**上下文分段**：把长文档切成段，缓�
 
 ### 5.2 计算公式
 
-$$
+```math
 \begin{aligned}
-A_{ij}=\;&\underbrace{E_{x_i}^\top W_q^\top W_{k,E}E_{x_j}}_{\text{(a) content}\to\text{content}}
+A_{ij}&= \underbrace{E_{x_i}^\top W_q^\top W_{k,E}E_{x_j}}_{\text{(a) content}\to\text{content}}
 +\underbrace{E_{x_i}^\top W_q^\top W_{k,R}R_{i-j}}_{\text{(b) content}\to\text{position}}\\
-&+\underbrace{u^\top W_{k,E}E_{x_j}}_{\text{(c) global}\to\text{content}}
+&\quad+\underbrace{u^\top W_{k,E}E_{x_j}}_{\text{(c) global}\to\text{content}}
 +\underbrace{v^\top W_{k,R}R_{i-j}}_{\text{(d) global}\to\text{position}},
 \end{aligned}
-$$
+```
 
 - $R_{i-j}$：**固定的正弦向量**，用相对距离（可正可负）代入，$\sin(-\theta)=-\sin\theta,\cos(-\theta)=\cos\theta$；
 - $u,v$：每个 head 两个可学习向量，分别表示“全局的查询位置偏好”和“全局的距离偏好”；
@@ -510,13 +509,13 @@ $$
 
 T5 默认 `num_buckets=32`、`max_distance=128`。双向情形把桶数对半分（各 16 个给左右两侧）：
 
-$$
-\text{bucket}(d)=
+```math
+\mathrm{bucket}(d)=
 \begin{cases}
-\min(|d|,\ \text{max\_exact}-1), & |d|<\text{max\_exact}\\[2pt]
-\text{max\_exact}+\left\lfloor \dfrac{\ln\!\big(|d|/\text{max\_exact}\big)}{\ln\!\big(\text{max\_distance}/\text{max\_exact}\big)}\cdot(\text{num\_buckets}-\text{max\_exact})\right\rfloor, & \text{otherwise}
+\min(\lvert d\rvert, \mathrm{max\_exact}-1), & \lvert d\rvert < \mathrm{max\_exact}\\
+\mathrm{max\_exact}+\left\lfloor \dfrac{\ln(\lvert d\rvert/\mathrm{max\_exact})}{\ln(\mathrm{max\_distance}/\mathrm{max\_exact})}\cdot(\mathrm{num\_buckets}-\mathrm{max\_exact})\right\rfloor, & \text{otherwise}
 \end{cases}
-$$
+```
 
 其中 `max_exact = num_buckets // 2`（双向时 `num_buckets` 先折半为单侧桶数，正向距离的桶号再整体加 `num_buckets`）。直觉：**近距离一桶一格（精确），远距离按对数压缩（分辨率变粗）**，桶数固定 → 参数不随长度增长，超出 `max_distance` 的距离全部落进最后一个桶。
 
@@ -605,31 +604,33 @@ $$
 
 对位置 $m$ 的向量 $x$，逐平面旋转：
 
-$$
+```math
 \begin{aligned}
 x'_{2i}   &= x_{2i}\cos(m\theta_i)-x_{2i+1}\sin(m\theta_i),\\
 x'_{2i+1} &= x_{2i}\sin(m\theta_i)+x_{2i+1}\cos(m\theta_i).
 \end{aligned}
-$$
+```
 
 矩阵形式 $q_m=R^d_{\Theta,m}q,\ k_n=R^d_{\Theta,n}k$，其中
 
-$$
-R^d_{\Theta,m}=\operatorname{blockdiag}\!\left(
-\begin{bmatrix}\cos m\theta_0 & -\sin m\theta_0\\ \sin m\theta_0 & \cos m\theta_0\end{bmatrix},\ \dots,\ 
+```math
+R^d_{\Theta,m}=\mathrm{blockdiag}\left(
+\begin{bmatrix}\cos m\theta_0 & -\sin m\theta_0\\ \sin m\theta_0 & \cos m\theta_0\end{bmatrix}, \ldots,
 \begin{bmatrix}\cos m\theta_{d/2-1} & -\sin m\theta_{d/2-1}\\ \sin m\theta_{d/2-1} & \cos m\theta_{d/2-1}\end{bmatrix}\right).
-$$
+```
 
-复数写法更简洁：令 $z_i=x_{2i}+\mathrm{i}x_{2i+1}$，则 $z_i'=z_i\,e^{\mathrm{i}m\theta_i}$（乘一个单位复数 = 旋转）。
+复数写法更简洁：令 $z_i=x_{2i}+\mathrm{i}x_{2i+1}$，则 $z_i'=z_i e^{\mathrm{i}m\theta_i}$（乘一个单位复数 = 旋转）。
 
 ### 7.3 为什么内积只依赖相对位置
 
-$$
+```math
+\begin{aligned}
 \langle q_m,k_n\rangle
-=\left(R_{\Theta,m}q\right)^\top\!\left(R_{\Theta,n}k\right)
-=q^\top R_{\Theta,m}^\top R_{\Theta,n}\,k
-=q^\top R_{\Theta,n-m}\,k .
-$$
+&=\left(R_{\Theta,m}q\right)^\top\left(R_{\Theta,n}k\right)\\
+&=q^\top R_{\Theta,m}^\top R_{\Theta,n} k\\
+&=q^\top R_{\Theta,n-m} k.
+\end{aligned}
+```
 
 关键在 $R_{\Theta,m}^\top R_{\Theta,n}=R_{\Theta,n-m}$：每个平面上的二维旋转可交换且角度相加。于是 $\langle q_m,k_n\rangle=f(q,k,n-m)$，**绝对位置 $m,n$ 不再单独出现**。
 
@@ -753,9 +754,9 @@ class RotaryEmbedding(nn.Module):
 
 不给任何位置向量，只在 logits 上加线性惩罚：
 
-$$
-\text{logit}_{ij}=\frac{q_i^\top k_j}{\sqrt{d_k}}-m_h\,(i-j),\qquad j\le i,
-$$
+```math
+\mathrm{logit}_{ij}=\frac{q_i^\top k_j}{\sqrt{d_k}}-m_h(i-j),\qquad j\le i,
+```
 
 第 $h$ 个 head 的斜率取几何序列 $m_h=2^{-8h/H}$（$H=8$ 时为 $1/2,1/4,\dots,1/256$）。不同 head 的衰减速度不同，相当于让每个 head 关注不同尺度。优点是**零参数、零位置向量、外推简单**（训练 1k 推理 2k 不掉点）；缺点是只有“距离惩罚”，没有位置本身的可用表示，对需要精确位置的任务偏弱。BLOOM、MPT 等模型用过。
 

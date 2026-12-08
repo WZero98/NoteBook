@@ -166,7 +166,7 @@ def forward_features(self, x):
 
 $$
 c_h=\frac{i+0.5}{H'}\in[0,1],\quad c_w=\frac{j+0.5}{W'}\in[0,1]
-\;\Longrightarrow\;
+\Longrightarrow
 \tilde c = 2c-1\in[-1,1]
 $$
 
@@ -175,16 +175,18 @@ $$
 **（2）频率**：`base=100`，第 $k$ 个频率分量的周期为
 
 $$
-T_k=\text{base}^{\,2k/(D_{\text{head}}/2)},\qquad \theta_k = \frac{2\pi \tilde c}{T_k}
+T_k=\text{base}^{2k/(D_{\text{head}}/2)},\qquad \theta_k = \frac{2\pi \tilde c}{T_k}
 $$
 
 **（3）施加方式**：**axial**（轴分离，不混合 h/w）——把每个 head 的维度按 h/w 两组频率编码（各 $D_{\text{head}}/4$ 个，旋转时成对使用，再复制一份填满 $D_{\text{head}}$），通过 `rotate_half` 的二维旋转作用在 **q 与 k** 上（v 不旋转）：
 
-$$
+
+```math
 \begin{bmatrix}q_{2i}\\q_{2i+1}\end{bmatrix}\leftarrow
 \begin{bmatrix}\cos\theta_i&-\sin\theta_i\\ \sin\theta_i&\cos\theta_i\end{bmatrix}
 \begin{bmatrix}q_{2i}\\q_{2i+1}\end{bmatrix}
-$$
+```
+
 
 **（4）只作用于 patch token**：CLS 与 4 个寄存器 token 位于序列前缀，`apply_rope` 中 `prefix = N - HW`，前缀部分原样保留（不旋转）——位置语义只加在图像块上。
 
@@ -336,14 +338,16 @@ with torch.inference_mode():
 **损失**：对学生每个视图的输出分布，去匹配教师在全局视图上的分布（交叉熵）：
 
 $$
-p_s(x)=\mathrm{softmax}\!\left(\frac{g_s(f_s(x))}{\tau_s}\right),\qquad
-p_t(x)=\mathrm{softmax}\!\left(\frac{g_t(f_t(x))-\mathbf{c}}{\tau_t}\right)
+p_s(x)=\mathrm{softmax}\left(\frac{g_s(f_s(x))}{\tau_s}\right),\qquad
+p_t(x)=\mathrm{softmax}\left(\frac{g_t(f_t(x))-\mathbf{c}}{\tau_t}\right)
 $$
 
-$$
+
+```math
 \mathcal{L}_{\text{DINO}}
 =-\sum_{x\in\{x_1^g,x_2^g\}}\ \sum_{\substack{y\in V\\ y\neq x}} p_t(x)^\top \log p_s(y)
-$$
+```
+
 
 其中 $V$ 是全部视图，$g$ 是投影头（DINO head：`8192-8192-512` MLP + L2 归一化 + 256k 原型，`head_nlayers=3`；`head_norm_last_layer=false` 表示最后一层不再加 weight-norm）。**中心化 $\mathbf{c}$** 防止某一维主导，**低温 $\tau_t$ 锐化** 防止输出过平——两者配合是避免"坍缩"的关键。
 
@@ -367,7 +371,7 @@ $$
 
 $$
 \mathcal{L}_{\text{KoLeo}}=-\frac{1}{n}\sum_{i=1}^{n}\log\big(d_{i,n(i)}\big),
-\qquad d_{i,j}=\|z_i-z_j\|_2
+\qquad d_{i,j}=\Vert z_i-z_j\Vert_2
 $$
 
 其中 $n(i)$ 是 $z_i$ 在 batch 内的最近邻。DINOv3 用**分布式实现**（把 loss 拆到 16 样本的小组、可跨 GPU），权重 0.1。
@@ -375,7 +379,7 @@ $$
 ### 3.5 预训练总损失与关键超参
 
 $$
-\boxed{\ \mathcal{L}_{\text{Pre}}=\mathcal{L}_{\text{DINO}}+\mathcal{L}_{\text{iBOT}}+0.1\,\mathcal{L}_{\text{KoLeo}}\ }
+\boxed{\ \mathcal{L}_{\text{Pre}}=\mathcal{L}_{\text{DINO}}+\mathcal{L}_{\text{iBOT}}+0.1\mathcal{L}_{\text{KoLeo}}\ }
 $$
 
 | 超参 | DINOv3 ViT-7B 取值 | 备注 |
@@ -405,7 +409,7 @@ $$
 
 $$
 \boxed{\ \mathcal{L}_{\text{Gram}}
-=\big\|X_S X_S^\top - X_G X_G^\top\big\|_F^2\ }
+=\big\Vert X_S X_S^\top - X_G X_G^\top\big\Vert_F^2\ }
 $$
 
 - $X X^\top$ 是 $P\times P$ 的 **Gram 矩阵**（所有 patch 两两余弦相似度）；只要求"**像谁像谁**"的相对结构一致，**允许特征本身自由漂移**——因此不会像 MSE 那样把特征钉死。

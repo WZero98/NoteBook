@@ -18,7 +18,7 @@
 对 token / 样本 $x$，令专家为 $\{E_1,\ldots,E_N\}$，门控给出路由权重 $g_i(x)$，稀疏形式可写为：
 
 $$
-y = \sum_{i \in \mathrm{TopK}(g(x))} g_i(x)\, E_i(x)
+y = \sum_{i \in \mathrm{TopK}(g(x))} g_i(x) E_i(x)
 $$
 
 常见设定是 $k=1$（Switch）或 $k=2$（许多现代 LLM MoE）。
@@ -98,7 +98,7 @@ DeepSeek 开源模型在「总参数很大、激活参数相对较小、推理�
 稀疏路由若无约束，门控容易把几乎所有 token 分给少数专家（**routing collapse**），其余专家得不到梯度、形同虚设。因此训练时常在主任务损失外加 **辅助损失**：
 
 $$
-\mathcal{L} = \mathcal{L}_{\mathrm{task}} + \alpha\, \mathcal{L}_{\mathrm{balance}} + \beta\, \mathcal{L}_{z} + \cdots
+\mathcal{L} = \mathcal{L}_{\mathrm{task}} + \alpha \mathcal{L}_{\mathrm{balance}} + \beta \mathcal{L}_{z} + \cdots
 $$
 
 下面介绍最常用的两类；并补充同主题文献中常见的变体。
@@ -113,7 +113,7 @@ $$
 - $P_i$：门控对该专家的 **平均路由概率**（对 soft 概率可微）。
 
 $$
-f_i = \frac{1}{T}\sum_{t=1}^{T} \mathbf{1}\{\mathrm{argmax}\,g(x_t)=i\}
+f_i = \frac{1}{T}\sum_{t=1}^{T} \mathbf{1}\{\mathrm{argmax}g(x_t)=i\}
 \qquad
 P_i = \frac{1}{T}\sum_{t=1}^{T} g_i(x_t)
 $$
@@ -121,7 +121,7 @@ $$
 Switch 辅助损失：
 
 $$
-\mathcal{L}_{\mathrm{switch}} = \alpha \cdot N \cdot \sum_{i=1}^{N} f_i\, P_i
+\mathcal{L}_{\mathrm{switch}} = \alpha \cdot N \cdot \sum_{i=1}^{N} f_i P_i
 $$
 
 直观理解：

@@ -1,0 +1,39 @@
+---
+description: Markdown 公式写法，兼容 GitHub、Cursor 与 VS Code
+globs: "**/*.md"
+alwaysApply: false
+---
+
+# Markdown 公式
+
+本仓库笔记里的公式要同时能在 GitHub、Cursor、VS Code 中渲染。
+
+## 定界符
+
+- 行内只用 `$...$`。
+- 单行独立公式用 `$$`，两个 `$$` 各自独占一行，前后各留一个空行。
+- 含换行 `\\` 或 `\begin{...}`（`aligned`、`bmatrix`、`cases`、`vmatrix` 等）的公式放进 `math` 代码块，不要放进 `$$`。
+- 不要用 `\(...\)` 或 `\[...\]`。
+
+## `$` 与 `$$` 里禁止的写法
+
+GitHub 会先按 Markdown 转义，再交给公式引擎：
+
+- `\\` 会变成 `\`，多行公式因此断掉。
+- `\!` `\,` `\;` `\:` 会变成 `!` `,` `;` `:`。`\!\left` 会直接解析失败，并连后面的公式一起坏掉。这些间距直接删掉。
+- `\{` `\}` 改成 `\lbrace` `\rbrace`。
+- `\\[2pt]` 改成 `\\`，并且只能出现在 `math` 代码块里。
+
+## 竖线与命令
+
+- 绝对值写 `\vert x\vert`，范数写 `\Vert x\Vert`。不要写 `|x|` 或 `\|x\|`，竖线会被当成表格分隔符。
+- `\vert`、`\Vert` 后面若是字母，必须加空格，否则会粘成非法命令：写 `\vert x\vert`，不要写 `\vertx\vert`。
+- 用 `\mathrm{}`，不用 `\operatorname{}`。
+- 多行对齐用 `\begin{aligned}`，不用 `align`、`equation`、`gather`。
+
+```math
+\begin{aligned}
+PE(pos,2i) &= \sin(pos\cdot\omega_i),\\
+PE(pos,2i+1) &= \cos(pos\cdot\omega_i)
+\end{aligned}
+```

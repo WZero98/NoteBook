@@ -106,9 +106,9 @@ ViT / SETR (单尺度 + PE + 重解码)
 对输入 $H\times W\times 3$：先按约 **$4\times4$** 粒度进入 Stage-1（相对 ViT 的 $16\times16$ 更利于密集预测），四级特征分辨率约为：
 
 $$
-\frac{H}{4}\times\frac{W}{4}\times C_1,\;
-\frac{H}{8}\times\frac{W}{8}\times C_2,\;
-\frac{H}{16}\times\frac{W}{16}\times C_3,\;
+\frac{H}{4}\times\frac{W}{4}\times C_1,
+\frac{H}{8}\times\frac{W}{8}\times C_2,
+\frac{H}{16}\times\frac{W}{16}\times C_3,
 \frac{H}{32}\times\frac{W}{32}\times C_4
 $$
 
@@ -120,8 +120,8 @@ $$
 
 图中 Stage 之间的 **Overlap Patch Merging** 用卷积实现「重叠」合并，保留邻域连续性（非重叠 patch 会切断边界）。常用设置：
 
-- Stage-1：$K=7,\; S=4,\; P=3$ → $\frac{H}{4}$
-- Stage-2/3/4：$K=3,\; S=2,\; P=1$ → 依次 $\frac{H}{8},\frac{H}{16},\frac{H}{32}$
+- Stage-1：$K=7, S=4, P=3$ → $\frac{H}{4}$
+- Stage-2/3/4：$K=3, S=2, P=1$ → 依次 $\frac{H}{8},\frac{H}{16},\frac{H}{32}$
 
 #### （2）Transformer Block = Efficient Self-Attn + Mix-FFN
 
@@ -156,14 +156,16 @@ $$
 
 图中右侧放大给出每个 stage 特征经 **MLP → Upsample → Concat** 的流程。对应论文 Eq. 4：
 
-$$
+
+```math
 \begin{aligned}
 \hat{F}_i &= \mathrm{Linear}(C_i, C)(F_i),\quad i=1..4 \\
 \hat{F}_i &\leftarrow \mathrm{Upsample}_{\frac{H}{4}\times\frac{W}{4}}(\hat{F}_i) \\
 F &= \mathrm{Linear}(4C, C)(\mathrm{Concat}(\{\hat{F}_i\})) \\
 M &= \mathrm{Linear}(C, N_{cls})(F)
 \end{aligned}
-$$
+```
+
 
 工程实现里，「融合用的 Linear」常写成 **$1\times1$ Conv + BN + ReLU**（与 MMSeg / 官方一致）；分类为 $1\times1$ Conv。  
 官方默认：`C=256`（B0/B1），`C=768`（B2–B5）。
