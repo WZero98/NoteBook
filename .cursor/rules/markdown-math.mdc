@@ -37,3 +37,7 @@ PE(pos,2i) &= \sin(pos\cdot\omega_i),\\
 PE(pos,2i+1) &= \cos(pos\cdot\omega_i)
 \end{aligned}
 ```
+
+## 公式符号说明要求
+
+- 第一次出现的数学符号，一定需要在下方说明其含义，避免读者无法理解。
